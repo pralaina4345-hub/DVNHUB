@@ -1,0 +1,256 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>DVN Glow Challenge by Vic & Tere</title>
+  <style>
+    :root{
+      --pink-1:#ffeef2;
+      --pink-2:#ffd1e0;
+      --accent:#ff6f91;
+      --muted:#6b7280;
+      --glass: rgba(255,255,255,0.75);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+    }
+    body{
+      margin:0;
+      min-height:100vh;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      background: linear-gradient(180deg,var(--pink-1),#ffffff);
+      overflow:hidden;
+    }
+    /* bubbles */
+    .bubble{position:absolute;border-radius:50%;background:rgba(255,255,255,0.5);filter:blur(6px);animation:rise 12s linear infinite;}
+    @keyframes rise{0%{transform:translateY(60vh) scale(.6) rotate(0deg);opacity:.9}100%{transform:translateY(-80vh) scale(1) rotate(180deg);opacity:0}}
+    .container{width:100%;max-width:880px;padding:28px;box-sizing:border-box}
+    .card{
+      background:var(--glass);
+      border-radius:24px;
+      padding:28px;
+      box-shadow:0 10px 30px rgba(0,0,0,0.08);
+      backdrop-filter: blur(6px);
+      position:relative;
+      z-index:2;
+    }
+    .logo{
+      text-align:center;margin-bottom:8px;
+    }
+    .logo h1{margin:0;font-size:28px;letter-spacing:0.4px;color:var(--accent);text-shadow:0 2px 10px rgba(255,111,145,0.2)}
+    .logo p{margin:4px 0 12px;color:var(--muted);font-size:13px}
+    .form-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-bottom:12px}
+    input[type=text],input[type=number],input[type=date]{padding:10px;border-radius:12px;border:1px solid #eee;background:white}
+    .full{grid-column:1/-1}
+    .questions{margin-top:10px;max-height:55vh;overflow:auto;padding-right:8px}
+    .q{margin-bottom:12px}
+    .q p{margin:0 0 8px;font-weight:600;color:#374151}
+    .opts{display:grid;gap:8px}
+    .opt{padding:10px;border-radius:12px;border:1px solid #f0e6ea;background:white;cursor:pointer;text-align:left}
+    .opt.selected{background:linear-gradient(90deg,#ffe6ef,#ffdceb);border-color:var(--accent);box-shadow:0 6px 18px rgba(255,111,145,0.12)}
+    .btn{display:inline-block;width:100%;padding:12px;border-radius:14px;border:0;background:linear-gradient(90deg,var(--accent),#ff95b6);color:white;font-weight:700;cursor:pointer;box-shadow:0 8px 30px rgba(255,111,145,0.18)}
+    .result{ text-align:center }
+    .score{font-size:48px;font-weight:800;color:#111827;margin:6px 0}
+    .badge{font-size:18px;padding:8px 12px;border-radius:999px;display:inline-block;background:linear-gradient(90deg,#fff,#fff);box-shadow:0 6px 18px rgba(0,0,0,0.06);margin-bottom:8px}
+    .small{font-size:13px;color:var(--muted)}
+    .actions{display:flex;gap:8px;margin-top:12px}
+    .actions .secondary{flex:1;padding:10px;border-radius:12px;border:1px solid #eee;background:white;cursor:pointer}
+    @media(max-width:640px){.form-grid{grid-template-columns:1fr}.container{padding:16px}.logo h1{font-size:22px}}
+  </style>
+</head>
+<body>
+  <!-- BUBBLES -->
+  <div class="bubble" style="width:120px;height:120px;left:8%;bottom:-40px;animation-duration:18s"></div>
+  <div class="bubble" style="width:80px;height:80px;left:28%;bottom:-60px;animation-duration:14s"></div>
+  <div class="bubble" style="width:60px;height:60px;left:62%;bottom:-20px;animation-duration:12s"></div>
+  <div class="bubble" style="width:160px;height:160px;left:78%;bottom:-80px;animation-duration:20s"></div>
+  <div class="bubble" style="width:40px;height:40px;left:45%;bottom:-30px;animation-duration:10s"></div>
+
+  <div class="container">
+    <div class="card" id="app">
+      <div class="logo">
+        <h1>DVN Glow Challenge</h1>
+        <p>by Vic &amp; Tere</p>
+      </div>
+
+      <!-- PAGE 1: FORM + QUIZ -->
+      <div id="page-quiz">
+        <div class="form-grid">
+          <input id="name" type="text" placeholder="Nama" />
+          <input id="age" type="number" placeholder="Usia" />
+          <input id="birthday" class="full" type="date" />
+          <input id="whatsapp" class="full" type="text" placeholder="Nomor WhatsApp" />
+        </div>
+
+        <div class="questions" id="questions"></div>
+
+        <button class="btn" id="btnResult">Lihat Hasil Saya ✨</button>
+      </div>
+
+      <!-- PAGE 2: RESULT -->
+      <div id="page-result" style="display:none">
+        <div class="result">
+          <div class="badge" id="badgeText"></div>
+          <div class="score" id="scorePercent">0%</div>
+          <p id="resultMessage" class="small"></p>
+
+          <div class="actions">
+            <button class="secondary" id="btnBack">Ulangi Quiz</button>
+            <button class="btn" id="btnSave">Simpan & Kirim ke Google Sheet</button>
+          </div>
+
+          <div style="margin-top:10px;text-align:center">
+            <button id="btnExport" class="secondary">Ekspor CSV</button>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+<script>
+// --- Pertanyaan & poin (sama seperti sistem yang kamu kirim) ---
+const questions = [
+  { q: "Seberapa rutin kamu konsumsi kolagen?", opts:["Setiap hari tanpa terlewat","Sering, tapi kadang lupa","Kadang-kadang saja","Belum mulai konsumsi"], vals:[30,20,10,0] },
+  { q: "Berapa banyak air putih kamu minum setiap hari?", opts:[">8 gelas (±2L)","6–8 gelas","3–5 gelas","<3 gelas"], vals:[30,20,10,0] },
+  { q: "Seberapa konsisten skincare kamu?", opts:["Selalu rutin pagi & malam","Cukup konsisten","Kadang aja","Belum rutin"], vals:[30,20,10,0] },
+  { q: "Apakah kamu pakai sunscreen tiap pagi?", opts:["Selalu pakai","Kadang lupa","Jarang banget","Nggak pernah"], vals:[30,20,10,0] },
+  { q: "Gimana pola makanmu sehari-hari?", opts:["Seimbang, banyak sayur & buah","Cukup sehat, tapi masih sering jajan","Campur sehat & junk food","Sering makan olahan/gorengan"], vals:[30,20,10,0] },
+  { q: "Berapa jam tidur kamu tiap malam?", opts:["7–8 jam berkualitas","5–6 jam","Kurang dari 5 jam","Sering begadang"], vals:[30,20,10,0] },
+  { q: "Tingkat stres kamu akhir-akhir ini gimana?", opts:["Rendah & terkendali","Kadang stres tapi bisa diatasi","Cukup tinggi","Sangat tinggi"], vals:[30,20,10,0] },
+  { q: "Seberapa sering kamu olahraga?", opts:[">=3x seminggu","1–2x seminggu","Jarang","Nggak pernah"], vals:[30,20,10,0] }
+];
+
+// render questions
+const qContainer = document.getElementById('questions');
+const answers = Array(questions.length).fill(null);
+questions.forEach((qq, i)=>{
+  const div = document.createElement('div'); div.className='q';
+  const p = document.createElement('p'); p.innerText = (i+1)+'. '+qq.q; div.appendChild(p);
+  const opts = document.createElement('div'); opts.className='opts';
+  qq.opts.forEach((o,j)=>{
+    const b = document.createElement('div'); b.className='opt'; b.innerText = o;
+    b.addEventListener('click', ()=>{
+      answers[i]=qq.vals[j];
+      // visual selected
+      const siblings = opts.querySelectorAll('.opt');
+      siblings.forEach(s=>s.classList.remove('selected'));
+      b.classList.add('selected');
+    });
+    opts.appendChild(b);
+  });
+  div.appendChild(opts); qContainer.appendChild(div);
+});
+
+// utility
+function calcPercent(){
+  const total = answers.reduce((a,b)=>a+(b||0),0);
+  return Math.round((total/240)*100);
+}
+function getCategoryText(percent){
+  if(percent>=85) return {badge:'💎 Excellent', text:"You’re a DVN Glow Star ✨"};
+  if(percent>=60) return {badge:'🌷 Good', text:"Keep glowing beautifully 💕"};
+  if(percent>=30) return {badge:'☁️ Needs Improvement', text:"You’re getting closer to your glow goal 💪"};
+  return {badge:'💧 Needs Attention', text:"Let’s start small — your glow journey begins now 💫"};
+}
+
+// show result
+document.getElementById('btnResult').addEventListener('click', ()=>{
+  // validate basic fields
+  const name = document.getElementById('name').value.trim();
+  const wa = document.getElementById('whatsapp').value.trim();
+  if(!name||!wa){ alert('Tolong isi Nama dan Nomor WhatsApp dulu ya.'); return; }
+  // calculate percent
+  const pct = calcPercent();
+  document.getElementById('scorePercent').innerText = pct + '%';
+  const cat = getCategoryText(pct);
+  document.getElementById('badgeText').innerText = cat.badge;
+  document.getElementById('resultMessage').innerText = cat.text;
+  // toggle pages
+  document.getElementById('page-quiz').style.display='none';
+  document.getElementById('page-result').style.display='block';
+});
+
+// back button
+document.getElementById('btnBack').addEventListener('click', ()=>{
+  document.getElementById('page-result').style.display='none';
+  document.getElementById('page-quiz').style.display='block';
+});
+
+// export CSV of single submission
+document.getElementById('btnExport').addEventListener('click', ()=>{
+  const name = document.getElementById('name').value.trim();
+  const age = document.getElementById('age').value.trim();
+  const birthday = document.getElementById('birthday').value;
+  const wa = document.getElementById('whatsapp').value.trim();
+  const pct = calcPercent();
+  const row = [
+    new Date().toISOString(), name, age, birthday, wa, pct, ...answers.map(a=>a||0)
+  ];
+  const header = ['Timestamp','Nama','Usia','Birthday','WhatsApp','PersenTotal',...questions.map((q,i)=>'Q'+(i+1))];
+  const csv = [header.join(','),row.join(',')].join('\\n');
+  const blob = new Blob([csv],{type:'text/csv'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a'); a.href=url; a.download='DVNGlowSubmission.csv'; a.click();
+  URL.revokeObjectURL(url);
+});
+
+// Save to Google Sheet (via Apps Script Web App POST endpoint)
+// You need to deploy a Google Apps Script web app that receives POST and appends row to a Google Sheet.
+// Put your deployed web app URL in endpoint variable below.
+const endpoint = 'https://script.google.com/macros/s/AKfycbywNN_UD52JTJE0cpTtaOjOQRw6shgAWGc38y2WYGCaSgJ5elaGYuok8HwSGZu3CQX-/exec'; // <-- isi URL Apps Script web app-mu di sini ketika sudah deploy
+document.getElementById('btnSave').addEventListener('click', ()=>{
+  if(!endpoint){ alert('Endpoint Google Sheet belum diset. Lihat petunjuk di README (disertakan di pesan).'); return; }
+  const payload = {
+    timestamp: new Date().toISOString(),
+    name: document.getElementById('name').value.trim(),
+    age: document.getElementById('age').value.trim(),
+    birthday: document.getElementById('birthday').value,
+    whatsapp: document.getElementById('whatsapp').value.trim(),
+    percent: calcPercent(),
+    answers: answers.map(a=>a||0)
+  };
+  fetch(endpoint, {
+    method:'POST',
+    headers:{'Content-Type':'application/json'},
+    body: JSON.stringify(payload)
+  }).then(r=>{
+    if(r.ok) alert('Tersimpan ke Google Sheet!');
+    else alert('Gagal menyimpan. Periksa endpoint dan izinkan akses deploy Apps Script.');
+  }).catch(e=>{ alert('Error menyimpan: '+e.message) });
+});
+
+/* =====================
+  PETUNJUK DEPLOY (COPY-PASTE ke Google Apps Script)
+  1) Di Google Drive, buat Google Sheet baru -> catat ID Sheet (ada di URL)
+  2) Buka script.google.com -> New Project -> Copy kode di bawah
+  3) Di Apps Script: Paste kode, ganti SHEET_NAME sesuai sheet (misal 'Sheet1'), lalu Deploy -> New deployment -> Web app
+     - Access: Anyone (even anonymous)  OR Anyone within domain (sesuaikan)
+     - Salin URL web app -> masukkan ke endpoint di file HTML di atas.
+  4) Saat menerima POST, Apps Script akan append row ke sheet.
+  
+  APPS SCRIPT CODE (contoh):
+function doPost(e){
+  var ss = SpreadsheetApp.openById('PASTE_SHEET_ID_HERE');
+  var sheet = ss.getSheetByName('Sheet1');
+  try{
+    var data = JSON.parse(e.postData.contents);
+    var row = [
+      data.timestamp,
+      data.name,
+      data.age,
+      data.birthday,
+      data.whatsapp,
+      data.percent
+    ].concat(data.answers);
+    sheet.appendRow(row);
+    return ContentService.createTextOutput(JSON.stringify({status:'ok'})).setMimeType(ContentService.MimeType.JSON);
+  }catch(err){
+    return ContentService.createTextOutput(JSON.stringify({status:'error',message:err.message})).setMimeType(ContentService.MimeType.JSON);
+  }
+}
+  ===================== */
+</script>
+</body>
+</html>
